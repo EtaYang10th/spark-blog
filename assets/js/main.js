@@ -10,6 +10,40 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
+  // Keep the playhead when switching between the two subtitled cuts.
+  const film = document.querySelector(".overview-film video");
+  const versions = document.querySelectorAll(".overview-film figcaption a");
+  const playButton = document.querySelector(".film-play");
+  if (film && playButton) {
+    film.controls = false;
+    playButton.hidden = false;
+    playButton.addEventListener("click", () => {
+      film.play().catch(() => {
+        if (film.error) window.location.assign(film.src);
+      });
+    });
+    film.addEventListener("play", () => {
+      playButton.hidden = true;
+      film.controls = true;
+    }, { once: true });
+  }
+  versions.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (!film || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (film.src !== link.href) {
+        const time = film.ended ? 0 : film.currentTime;
+        film.src = link.href;
+        film.currentTime = time;
+        versions.forEach((item) => item.removeAttribute("aria-current"));
+        link.setAttribute("aria-current", "true");
+      }
+      film.play().catch(() => {
+        if (film.error) window.location.assign(link.href);
+      });
+    });
+  });
+
   // Tabs (case studies + evidence)
   document.querySelectorAll("[data-tabs]").forEach((group) => {
     const buttons = group.querySelectorAll(".tabs button");
